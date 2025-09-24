@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Django JWT Auth Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin: 20px 0;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .auth-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .auth-section {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-logout {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+        }
+
+        .status {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-weight: 600;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.info {
+            background: #cce7ff;
+            color: #004085;
+            border: 1px solid #b3d7ff;
+        }
+
+        .data-display {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border-left: 4px solid #667eea;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .token-display {
+            word-break: break-all;
+            font-family: monospace;
+            font-size: 12px;
+            background: #f1f3f4;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        .user-info {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 Django JWT Authentication Dashboard</h1>
+        
+        <div class="card">
+            <div id="userInfo" class="user-info hidden">
+                <h2>Welcome, <span id="username">User</span>!</h2>
+                <p>Email: <span id="userEmail">-</span></p>
+                <button onclick="logout()" class="btn-logout">Logout</button>
+            </div>
+
+            <div class="auth-section">
+                <!-- Login Section -->
+                <div class="card">
+                    <h2>🔑 Login</h2>
+                    <form onsubmit="login(event)">
+                        <div class="form-group">
+                            <label for="loginUsername">Username:</label>
+                            <input type="text" id="loginUsername" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="loginPassword">Password:</label>
+                            <input type="password" id="loginPassword" required>
+                        </div>
+                        <button type="submit">Login</button>
+                    </form>
+                </div>
+
+                <!-- Register Section -->
+                <div class="card">
+                    <h2>📝 Register</h2>
+                    <form onsubmit="register(event)">
+                        <div class="form-group">
+                            <label for="regUsername">Username:</label>
+                            <input type="text" id="regUsername" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="regEmail">Email:</label>
+                            <input type="email" id="regEmail">
+                        </div>
+                        <div class="form-group">
+                            <label for="regPassword">Password:</label>
+                            <input type="password" id="regPassword" required>
+                        </div>
+                        <button type="submit">Register</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Status Messages -->
+            <div id="statusMessage"></div>
+
+            <!-- API Test Section -->
+            <div class="card">
+                <h2>🧪 Test API Endpoints</h2>
+                <div class="form-group">
+                    <button onclick="testPublicEndpoint()">Test Public Endpoint</button>
+                    <button onclick="testProtectedEndpoint()">Test Protected Endpoint</button>
+                    <button onclick="getUserProfile()">Get User Profile</button>
+                </div>
+                
+                <div id="apiResponse" class="data-display">
+                    API responses will appear here...
+                </div>
+            </div>
+
+            <!-- Token Info -->
+            <div class="card">
+                <h2>🔐 Token Information</h2>
+                <div id="tokenInfo">
+                    <p>No token available. Please login first.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const BASE_URL = 'http://localhost:8000';
+        let accessToken = localStorage.getItem('accessToken');
+        let refreshToken = localStorage.getItem('refreshToken');
+
+        // Check if user is already logged in
+        window.onload = function() {
+            if (accessToken) {
+                verifyTokenAndLoadUser();
+            }
+        };
+
+        function showStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('statusMessage');
+            statusDiv.innerHTML = `<div class="status ${type}">${message}</div>`;
+            setTimeout(() => statusDiv.innerHTML = '', 5000);
+        }
+
+        function showUserInfo(userData) {
+            document.getElementById('username').textContent = userData.username;
+            document.getElementById('userEmail').textContent = userData.email;
+            document.getElementById('userInfo').classList.remove('hidden');
+        }
+
+        function hideUserInfo() {
+            document.getElementById('userInfo').classList.add('hidden');
+        }
+
+        async function login(event) {
+            event.preventDefault();
+            
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+
+            try {
+                const response = await fetch(`${BASE_URL}/api/token/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    accessToken = data.access;
+                    refreshToken = data.refresh;
+                    
+                    // Store tokens in localStorage
+                    localStorage.setItem('accessToken', accessToken);
+                    localStorage.setItem('refreshToken', refreshToken);
+                    
+                    showStatus('Login successful!', 'success');
+                    showTokenInfo();
+                    await loadUserProfile();
+                } else {
+                    showStatus(`Login failed: ${data.detail}`, 'error');
+                }
+            } catch (error) {
+                showStatus('Error during login: ' + error.message, 'error');
+            }
+        }
+
+        async function register(event) {
+            event.preventDefault();
+            
+            const username = document.getElementById('regUsername').value;
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPassword').value;
+
+            try {
+                const response = await fetch(`${BASE_URL}/register/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ username, email, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showStatus('Registration successful! You can now login.', 'success');
+                    // Clear form
+                    event.target.reset();
+                } else {
+                    showStatus(`Registration failed: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                showStatus('Error during registration: ' + error.message, 'error');
+            }
+        }
+
+        async function logout() {
+            try {
+                if (accessToken) {
+                    await fetch(`${BASE_URL}/logout/`, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${accessToken}`,
+                            'Content-Type': 'application/json',
+                        }
+                    });
+                }
+            } catch (error) {
+                console.log('Logout API error:', error);
+            } finally {
+                // Clear tokens and UI
+                localStorage.removeItem('accessToken');
+                localStorage.removeItem('refreshToken');
+                accessToken = null;
+                refreshToken = null;
+                
+                showStatus('Logged out successfully!', 'success');
+                hideUserInfo();
+                showTokenInfo();
+                document.getElementById('apiResponse').textContent = 'API responses will appear here...';
+            }
+        }
+
+        async function verifyTokenAndLoadUser() {
+            try {
+                const response = await fetch(`${BASE_URL}/api/token/verify/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${accessToken}`
+                    },
+                    body: JSON.stringify({ token: accessToken })
+                });
+
+                if (response.ok) {
+                    await loadUserProfile();
+                } else {
+                    // Token invalid, try to refresh
+                    await refreshTokens();
+                }
+            } catch (error) {
+                console.log('Token verification failed:', error);
+            }
+        }
+
+        async function refreshTokens() {
+            try {
+                const response = await fetch(`${BASE_URL}/api/token/refresh/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ refresh: refreshToken })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    accessToken = data.access;
+                    localStorage.setItem('accessToken', accessToken);
+                    showStatus('Token refreshed successfully!', 'success');
+                    await loadUserProfile();
+                } else {
+                    showStatus('Session expired. Please login again.', 'error');
+                    logout();
+                }
+            } catch (error) {
+                showStatus('Error refreshing token: ' + error.message, 'error');
+            }
+        }
+
+        async function loadUserProfile() {
+            try {
+                const response = await fetch(`${BASE_URL}/profile/`, {
+                    headers: {
+                        'Authorization': `Bearer ${accessToken}`
+                    }
+                });
+
+                if (response.ok) {
+                    const userData = await response.json();
+                    showUserInfo(userData);
+                    showTokenInfo();
+                }
+            } catch (error) {
+                console.log('Error loading user profile:', error);
+            }
+        }
+
+        function showTokenInfo() {
+            const tokenInfoDiv = document.getElementById('tokenInfo');
+            
+            if (accessToken) {
+                tokenInfoDiv.innerHTML = `
+                    <p><strong>Access Token:</strong></p>
+                    <div class="token-display">${accessToken}</div>
+                    <p><strong>Refresh Token:</strong></p>
+                    <div class="token-display">${refreshToken}</div>
+                    <p><em>Tokens are stored in localStorage</em></p>
+                `;
+            } else {
+                tokenInfoDiv.innerHTML = '<p>No token available. Please login first.</p>';
+            }
+        }
+
+        // API Test Functions
+        async function testPublicEndpoint() {
+            try {
+                const response = await fetch(`${BASE_URL}/public/`);
+                const data = await response.json();
+                document.getElementById('apiResponse').textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                document.getElementById('apiResponse').textContent = 'Error: ' + error.message;
+            }
+        }
+
+        async function testProtectedEndpoint() {
+            if (!accessToken) {
+                showStatus('Please login first!', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${BASE_URL}/`, {
+                    headers: {
+                        'Authorization': `Bearer ${accessToken}`
+                    }
+                });
+
+                const data = await response.json();
+                document.getElementById('apiResponse').textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                document.getElementById('apiResponse').textContent = 'Error: ' + error.message;
+            }
+        }
+
+        async function getUserProfile() {
+            if (!accessToken) {
+                showStatus('Please login first!', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${BASE_URL}/profile/`, {
+                    headers: {
+                        'Authorization': `Bearer ${accessToken}`
+                    }
+                });
+
+                const data = await response.json();
+                document.getElementById('apiResponse').textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                document.getElementById('apiResponse').textContent = 'Error: ' + error.message;
+            }
+        }
+
+        // Initialize token display
+        showTokenInfo();
+    </script>
+</body>
+</html>
